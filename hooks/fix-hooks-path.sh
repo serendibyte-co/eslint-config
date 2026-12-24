@@ -16,7 +16,12 @@
 # worktree self-heals the moment its dependencies are installed — no manual
 # per-worktree fix needed.
 #
-# Safe everywhere: a no-op if there's no such override (main checkout, or a
-# worktree that was never affected).
+# Only acts when per-worktree config is enabled (extensions.worktreeConfig).
+# Without it git reads `--worktree` as `--local`, so the unset would remove the
+# very core.hooksPath husky has just written, and no hook would run at all. An
+# override can't take effect without the extension, so there is nothing to clear.
+#
+# Kept to one pipeline because consumers run this with `bun`, whose shell
+# supports less than bash does.
 
-git config --worktree --unset core.hooksPath 2>/dev/null || true
+git config --type=bool --get extensions.worktreeConfig 2>/dev/null | grep -qx true && git config --worktree --unset core.hooksPath 2>/dev/null || true
